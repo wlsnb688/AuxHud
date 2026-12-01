@@ -11,6 +11,29 @@ Aux HUD is a client-side NeoForge mod for **Minecraft 1.21.1** that adds an auxi
 - **Public counter API** — other mods can add their own icon + text cells to the panel with a few lines of code; see [API.md](API.md).
 - HUD layers hide during the loading overlay and level-loading screens.
 
+## Relationship to Inventory HUD+
+
+Aux HUD is an **unofficial, non-affiliated alternative** to [Inventory HUD+](https://modrinth.com/mod/inventoryhudplus), which is not endorsed by, sponsored by, or otherwise associated with that mod or its author.
+
+The original project grew out of studying Inventory HUD+ to understand how its HUD was laid out and how it behaved. Its source has since been largely rewritten; what remains is the idea of the feature set and the way the panels are arranged, not its code. No Inventory HUD+ classes, assets or other files are included in Aux HUD.
+
+Inventory HUD+ **Copyright © DmitryLovin**, All Rights Reserved. Its license permits using the mod, including it in modpacks, and showing it in videos and streams; every other use requires the author's individual permission. Aux HUD claims no rights over that work and is not a continuation, port or fork of it. If you want the original mod, use the official release from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/inventory-hud-forge) or Modrinth.
+
+### How Aux HUD differs
+
+| | Inventory HUD+ | Aux HUD |
+| --- | --- | --- |
+| Inventory HUD | Yes, configurable grid | Yes, off by default |
+| Effect readout | Duration **or** a duration bar, configurable | Duration text with a colored warning under 10 s, fixed in the vanilla slot |
+| Armor panel | Durability plus free-slot and arrow counts | Durability percentages only, no ammunition or free-slot readout |
+| Hand slots | Not a separate panel | Main-hand and offhand cells in a dedicated panel |
+| Extension API | None | Public counter API other mods can register into |
+| Configuration | Config screen with many options | Small settings screen; positions set by dragging |
+| Column layout | Separate toggles per HUD | Armor and hands panels share one style switch |
+
+Aux HUD is narrower on purpose: it ships fewer options and exposes an API instead of modelling
+every case itself. If you need the original feature set, use Inventory HUD+.
+
 ## Requirements
 
 | Item | Version |
@@ -21,7 +44,7 @@ Aux HUD is a client-side NeoForge mod for **Minecraft 1.21.1** that adds an auxi
 
 Aux HUD is a client-side information mod, the same way Inventory HUD+ is. There is nothing to install on the dedicated server: it does not need the mod, and the mod has no effect there. The metadata marks it with `displayTest="IGNORE_ALL_VERSION"` and client-side dependencies, so a server without it causes no red X on the multiplayer server list.
 
-Aux HUD is incompatible with **Inventory HUD+**; remove that mod before launching.
+Aux HUD is incompatible with **Inventory HUD+** because both take over the same HUD areas; remove one of them before launching.
 
 ## Controls
 
@@ -75,3 +98,5 @@ The jar is written to `build/libs/aux_hud-1.21.1-neoforge-21.1.267-0.1.0-Alpha.j
 ## License
 
 Aux HUD is licensed under **AGPL-3.0-only**. See [LICENSE](LICENSE) for the full text.
+
+This license covers the Aux HUD code base only. Inventory HUD+, which is referenced in [Relationship to Inventory HUD+](#relationship-to-inventory-hud) as an unrelated project that inspired the feature set, is **Copyright © DmitryLovin, All Rights Reserved** and is not distributed, relicensed or covered by the AGPL grant above. Any copyright or attribution notice relating to Inventory HUD+ belongs to its author rather than to Aux HUD.

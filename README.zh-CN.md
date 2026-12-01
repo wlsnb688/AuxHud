@@ -11,6 +11,28 @@ Aux HUD 是一个 **Minecraft 1.21.1 / NeoForge** 客户端模组，提供辅助
 - **公开计数器 API**：其他模组用几行代码就能把自己的图标 + 文本计数注册到面板，见 [API.zh-CN.md](API.zh-CN.md)。
 - 加载遮罩或世界加载界面出现时，HUD 会隐藏。
 
+## 与 Inventory HUD+ 的关系
+
+Aux HUD 是 [Inventory HUD+](https://modrinth.com/mod/inventoryhudplus) 的**非官方替代方案**，与该项目及其作者没有任何隶属关系，未获其背书或赞助。
+
+本项目最初通过研究 Inventory HUD+ 来了解其 HUD 的布局方式与行为特征；此后源码已基本重写，保留下来的只是功能集合的构想与面板排布方式，而非其代码。Aux HUD 不包含 Inventory HUD+ 的任何类、资源或其他文件。
+
+Inventory HUD+ **版权归 DmitryLovin 所有（Copyright © DmitryLovin），保留所有权利**。其许可允许使用该模组、将其放入整合包，以及在视频或直播中展示；除此之外的一切用途都需作者单独授权。Aux HUD 不对该作品主张任何权利，它也不是该作品的延续、移植或分支。若你需要原版模组，请从 [CurseForge](https://www.curseforge.com/minecraft/mc-mods/inventory-hud-forge) 或 Modrinth 获取官方发行版。
+
+### Aux HUD 的不同之处
+
+| | Inventory HUD+ | Aux HUD |
+| --- | --- | --- |
+| 背包 HUD | 有，网格可配置 | 有，默认关闭 |
+| 效果读数 | 时长文本**或**时长条，可配置 | 时长文本，剩余 10 秒内变为警示色，固定在原版位置 |
+| 防具面板 | 耐久 + 空槽数 + 箭矢数量 | 仅耐久百分比，不含弹药与空槽统计 |
+| 手部槽位 | 无独立面板 | 独立面板显示主手与副手槽位 |
+| 扩展能力 | 无 | 公开计数器 API，其他模组可注册 |
+| 配置方式 | 选项繁多的配置界面 | 精简设置界面，位置靠拖拽调整 |
+| 列布局 | 各 HUD 独立开关 | 防具与手部面板共用一个样式开关 |
+
+Aux HUD 有意做得更窄：选项更少，改为提供 API 而不是自己覆盖每一种情况。若你需要完整功能集，请使用 Inventory HUD+。
+
 ## 环境要求
 
 | 项目 | 版本 |
@@ -21,7 +43,7 @@ Aux HUD 是一个 **Minecraft 1.21.1 / NeoForge** 客户端模组，提供辅助
 
 Aux HUD 和 Inventory HUD+ 一样，是运行在客户端的辅助信息模组。专用服务端不需要安装它，装了也没有作用。模组元数据声明了 `displayTest="IGNORE_ALL_VERSION"`，且依赖都限定在客户端侧，因此服务端没装它时，多人服务器列表里不会出现红叉。
 
-Aux HUD 与 **Inventory HUD+** 互斥，启动前请移除它。
+Aux HUD 与 **Inventory HUD+** 互斥，因为两者的 HUD 区域冲突，请移除其中一方后再启动。
 
 ## 操作
 
@@ -75,3 +97,5 @@ gradle build
 ## 许可证
 
 Aux HUD 使用 **AGPL-3.0-only** 授权，完整许可证见 [LICENSE](LICENSE)。
+
+该许可仅覆盖 Aux HUD 自身的代码库。上文「与 Inventory HUD+ 的关系」中提及的 Inventory HUD+ 是启发了本模组功能构思的独立项目，**版权归 DmitryLovin 所有并保留所有权利**，不随本模组分发、不适用上述 AGPL 授权，也不由本模组对其进行再许可。任何与 Inventory HUD+ 相关的版权或署名声明均归属于其作者，而非 Aux HUD。
