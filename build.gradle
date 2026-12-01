@@ -1,0 +1,154 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.148'
+    id 'idea'
+}
+
+// Build-target variables. They come from gradle.properties and can be overridden
+// per invocation, e.g. -Pminecraft_version=1.21.4 -Ploader_version=21.4.123.
+def modVersion = (findProperty('mod_version') ?: '0.0.0-dev').toString()
+def gameVersion = (findProperty('minecraft_version') ?: '1.21.1').toString()
+def modLoader = (findProperty('mod_loader') ?: 'neoforge').toString()
+def loaderVersion = (findProperty('loader_version') ?: '0.0.0').toString()
+
+// Artifact scheme: aux_hud-<game>-<loader>-<loaderVersion>-<modVersion>.jar
+version = "${gameVersion}-${modLoader}-${loaderVersion}-${modVersion}"
+group = mod_group_id
+
+base {
+    archivesName = 'aux_hud'
+}
+
+// The Java toolchain is version-driven so a newer Minecraft target can override
+// java_version in gradle.properties without editing this script.
+java.toolchain.languageVersion = JavaLanguageVersion.of((project.findProperty('java_version') ?: '21').toString().toInteger())
+
+// ---------------------------------------------------------------------------
+// Versioned development-run layout:
+//
+//     run/<side>/<loader>/<minecraft_version>/
+//
+// The run root is versioned so several game/loader targets can coexist. This
+// client-side mod has no effect on the server, so only the client side is offered.
+// ---------------------------------------------------------------------------
+def runRootName = (project.findProperty('run_root') ?: 'run').toString()
+def runRootDir = layout.projectDirectory.dir(runRootName)
+def runGameDir = { String side ->
+    runRootDir.dir("${side}/${modLoader}/${gameVersion}")
+}
+
+// Optional per-version source overlays, same layout as the versioned run root.
+def versionSourceRoot = layout.projectDirectory.dir("src/versions/${gameVersion}")
+if (versionSourceRoot.asFile.isDirectory()) {
+    sourceSets.main.java.srcDir(versionSourceRoot.dir('java'))
+    sourceSets.main.resources.srcDir(versionSourceRoot.dir('resources'))
+}
+
+tasks.register("printRunLayout") {
+    group = 'help'
+    description = 'Prints the resolved versioned run and mods directories.'
+
+    doLast {
+        logger.lifecycle("Run root: " + runRootDir.asFile)
+        // Client-side mod: no server run.
+        def gameDir = runGameDir('client').asFile
+        logger.lifecycle("  client game: " + gameDir)
+        logger.lifecycle("  client mods: " + new File(gameDir, 'mods'))
+    }
+}
+
+neoForge {
+    version = loaderVersion
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    runs {
+        client {
+            client()
+            gameDirectory.set(runGameDir('client'))
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+        // No server run: this is a client-side mod and has no effect on a dedicated
+        // server (displayTest IGNORE_ALL_VERSION, dependencies side=CLIENT), so a
+        // server run would not exercise anything.
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Mod metadata.
+//
+// The authoritative metadata lives in src/main/templates and is expanded by
+// generateModMetadata. FML also needs META-INF/neoforge.mods.toml next to the
+// compiled classes for development runs, so the expanded file is copied there too.
+// ---------------------------------------------------------------------------
+task generateModMetadata(type: ProcessResources) {
+    def replaceProperties = [
+            minecraft_version      : gameVersion,
+            minecraft_version_range: minecraft_version_range,
+            loader_version         : loaderVersion,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : modVersion
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
+}
+
+def copyModMetadataForDev = tasks.register('copyModMetadataForDev', Copy) {
+    from generateModMetadata
+    into layout.buildDirectory.dir('classes/java/main')
+    include 'META-INF/neoforge.mods.toml'
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+}
+
+// compileJava and processResources both run before "classes".
+classes {
+    dependsOn copyModMetadataForDev
+}
+
+// IntelliJ launches the game through a JavaExec task generated in an init script.
+// That task consumes build/classes/java/main, which the copy task above writes to,
+// so the ordering has to be declared or Gradle rejects the implicit dependency.
+tasks.withType(JavaExec).configureEach {
+    mustRunAfter copyModMetadataForDev
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// Let the IDE and the build see the generated template output.
+// This order matters: srcDir() also wires the task as a dependency of processResources,
+// so the expanded metadata exists before resources are copied.
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.named('jar', Jar) {
+    // The development metadata copy also lands in classes/java/main; the generated
+    // resources copy is identical, so keep only one entry in the final jar.
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes([
+                'Specification-Title'   : mod_name,
+                'Specification-Vendor'  : 'wlsnb',
+                'Specification-Version' : '1',
+                'Implementation-Title'  : mod_name,
+                'Implementation-Version': version,
+                'Implementation-Vendor' : 'wlsnb'
+        ])
+    }
+}

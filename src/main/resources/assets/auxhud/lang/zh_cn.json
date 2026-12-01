@@ -1,0 +1,22 @@
+{
+  "hud.auxhud.inventory": "背包",
+  "hud.auxhud.armor_info": "防具信息",
+  "hud.auxhud.hands_counters": "主手、副手与计数器",
+  "hud.auxhud.config_title": "辅助 HUD 设置",
+  "hud.auxhud.option.enabled": "HUD",
+  "hud.auxhud.option.inventory": "背包 HUD",
+  "hud.auxhud.option.inventory_mini": "背包迷你模式",
+  "hud.auxhud.option.inventory_vertical": "背包纵向",
+  "hud.auxhud.option.potion": "效果 HUD",
+  "hud.auxhud.option.show_empty": "显示空槽",
+  "hud.auxhud.option.show_durability": "显示耐久",
+  "hud.auxhud.option.armor_hud": "防具 HUD",
+  "hud.auxhud.option.hands_hud": "主手/计数器 HUD",
+  "hud.auxhud.option.equipment_mini": "迷你装备 HUD",
+  "hud.auxhud.option.reset_positions": "重置 HUD 位置",
+  "hud.auxhud.option.edit_positions": "编辑 HUD 位置",
+  "hud.auxhud.position_title": "HUD 位置",
+  "hud.auxhud.position_hint": "拖动背包、防具或主手/计数器方框",
+  "key.auxhud.hud_config": "辅助 HUD 设置",
+  "key.categories.auxhud": "辅助 HUD"
+}

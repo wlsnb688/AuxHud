@@ -1,0 +1,22 @@
+{
+  "hud.auxhud.inventory": "Inventory",
+  "hud.auxhud.armor_info": "Armor Info",
+  "hud.auxhud.hands_counters": "Hands + Counters",
+  "hud.auxhud.config_title": "Aux HUD Settings",
+  "hud.auxhud.option.enabled": "HUD",
+  "hud.auxhud.option.inventory": "Inventory HUD",
+  "hud.auxhud.option.inventory_mini": "Inventory Mini",
+  "hud.auxhud.option.inventory_vertical": "Inventory Vertical",
+  "hud.auxhud.option.potion": "Effect HUD",
+  "hud.auxhud.option.show_empty": "Show Empty Slots",
+  "hud.auxhud.option.show_durability": "Show Durability",
+  "hud.auxhud.option.armor_hud": "Armor HUD",
+  "hud.auxhud.option.hands_hud": "Hands + Counters HUD",
+  "hud.auxhud.option.equipment_mini": "Mini Equipment HUD",
+  "hud.auxhud.option.reset_positions": "Reset HUD Positions",
+  "hud.auxhud.option.edit_positions": "Edit HUD Positions",
+  "hud.auxhud.position_title": "HUD Positions",
+  "hud.auxhud.position_hint": "Drag the inventory, armor or hands box",
+  "key.auxhud.hud_config": "Aux HUD Settings",
+  "key.categories.auxhud": "Aux HUD"
+}

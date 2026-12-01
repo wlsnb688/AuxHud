@@ -1,0 +1,40 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="wlsnb"
+logoFile="icon.png"
+# Client-side information HUD, like Inventory HUD+. The server does not need it and it has no
+# effect there. IGNORE_ALL_VERSION keeps a server without the mod from showing a red X.
+displayTest="IGNORE_ALL_VERSION"
+description='''
+Client-side auxiliary HUD with a public counter API: an optional 27-slot inventory overview, a vanilla-style effect readout with duration and amplifier text, and movable armor and hands/counters panels. Other mods register their own counter cells through the API.
+'''
+
+[[mixins]]
+config="${mod_id}.mixins.json"
+
+[[dependencies.${mod_id}]]
+modId="neoforge"
+type="required"
+versionRange="[${loader_version},)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.${mod_id}]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.${mod_id}]]
+modId="inventoryhud"
+type="incompatible"
+versionRange="[0,)"
+ordering="NONE"
+side="CLIENT"
