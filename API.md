@@ -1,12 +1,8 @@
 # Aux HUD API
 
-Aux HUD exposes a small, client-side API that lets other mods display their own values in the
-hands/counters panel. A counter is one 16x16 icon plus a short text value, laid out below the
-main-hand and off-hand cells.
+Aux HUD exposes a small, client-side API that lets other mods display their own values in the hands/counters panel. A counter is one 16x16 icon plus a short text value, laid out below the main-hand and off-hand cells.
 
-Aux HUD does not integrate with any other mod on its own: it only renders the counters that
-are registered here. Adding a counter is the same operation for every consumer, so the
-example in section 2 shows the whole contract.
+Aux HUD does not integrate with any other mod on its own: it only renders the counters that are registered here. Adding a counter is the same operation for every consumer, so the example in section 2 shows the whole contract.
 
 ## 1. Add Aux HUD as an optional dependency
 
@@ -25,9 +21,7 @@ side="CLIENT"
 
 ## 2. Register a counter
 
-Keep the API calls in a class that is only loaded when Aux HUD is present. Checking
-`ModList.get().isLoaded("auxhud")` in one class and calling into a second class is the safest
-pattern, because the second class is only loaded after the check succeeds.
+Keep the API calls in a class that is only loaded when Aux HUD is present. Checking `ModList.get().isLoaded("auxhud")` in one class and calling into a second class is the safest pattern, because the second class is only loaded after the check succeeds.
 
 ```java
 package com.example.examplemod.client;
@@ -93,16 +87,13 @@ That is enough: the cell appears in the bottom-right panel and moves with it.
 | `String text(Player)` | Text drawn to the right of the icon. Return `""` for no text. |
 | `void renderIcon(GuiGraphics, Player, int x, int y)` | Draws the 16x16 icon at `x, y`. Do not translate or scale the pose. |
 
-All methods run on the client render thread once per frame. Registration is thread-safe and
-can happen during client setup or later ({@code AuxHudApi.registerCounter} takes effect on the
-next frame). Use {@code AuxHudApi.unregisterCounter(id)} to remove a counter.
+All methods run on the client render thread once per frame. Registration is thread-safe and can happen during client setup or later ({@code AuxHudApi.registerCounter} takes effect on the next frame). Use {@code AuxHudApi.unregisterCounter(id)} to remove a counter.
 
 Counters that throw an exception are skipped for that frame instead of breaking the HUD.
 
 ## 4. Custom icon
 
-Use `SimpleHudCounter` for item icons. For a texture or a custom drawing, implement
-`HudCounter` directly:
+Use `SimpleHudCounter` for item icons. For a texture or a custom drawing, implement `HudCounter` directly:
 
 ```java
 public final class ManaCounter implements HudCounter {
@@ -136,18 +127,15 @@ public final class ManaCounter implements HudCounter {
 - Counters are appended after the main-hand and off-hand cells.
 - Normal equipment mode is a single column; mini mode uses two columns.
 - The panel grows and shrinks with the number of registered, visible counters.
-- Aux HUD's own HUD settings (visibility, position, mini mode) apply to the whole panel, so
-  your counter does not need its own toggle. Use `isVisible` for gameplay-driven visibility.
+- Aux HUD's own HUD settings (visibility, position, mini mode) apply to the whole panel, so your counter does not need its own toggle. Use `isVisible` for gameplay-driven visibility.
 
 ## 6. API version
 
-`AuxHudApi.API_VERSION` is `1`. It is bumped when the binary contract changes. Check
-`AuxHudApi.apiVersion()` if you support several Aux HUD releases.
+`AuxHudApi.API_VERSION` is `1`. It is bumped when the binary contract changes. Check `AuxHudApi.apiVersion()` if you support several Aux HUD releases.
 
 ## 7. Building against the API
 
-The API lives in `com.wlsnb.auxhud.api` inside the Aux HUD jar. While Aux HUD is not on a
-Maven repository, add the built jar as a local compile-only dependency:
+The API lives in `com.wlsnb.auxhud.api` inside the Aux HUD jar. While Aux HUD is not on a Maven repository, add the built jar as a local compile-only dependency:
 
 ```groovy
 dependencies {
@@ -155,5 +143,4 @@ dependencies {
 }
 ```
 
-Do not bundle Aux HUD classes into your jar and do not declare it as a required dependency if
-your mod should work without it.
+Do not bundle Aux HUD classes into your jar and do not declare it as a required dependency if your mod should work without it.
