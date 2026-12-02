@@ -1,7 +1,6 @@
 package com.wlsnb.auxhud.api;
 
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import com.wlsnb.auxhud.client.render.HudCanvas;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -16,7 +15,7 @@ import java.util.function.ToIntFunction;
  *
  * <pre>{@code
  * AuxHudApi.registerCounter(SimpleHudCounter
- *         .builder(ResourceLocation.fromNamespaceAndPath("examplemod", "souls"))
+ *         .builder("examplemod:souls")
  *         .order(150)
  *         .icon(player -> new ItemStack(Items.SOUL_LANTERN))
  *         .value(player -> MyModData.souls(player))
@@ -28,7 +27,7 @@ import java.util.function.ToIntFunction;
  * {@link HudCounter} directly and draw inside {@link HudCounter#renderIcon}.</p>
  */
 public final class SimpleHudCounter implements HudCounter {
-    private final ResourceLocation id;
+    private final String id;
     private final int order;
     private final Predicate<Player> visible;
     private final Function<Player, ItemStack> icon;
@@ -45,12 +44,12 @@ public final class SimpleHudCounter implements HudCounter {
     /**
      * Starts a builder for a counter with the given id.
      */
-    public static Builder builder(ResourceLocation id) {
+    public static Builder builder(String id) {
         return new Builder(id);
     }
 
     @Override
-    public ResourceLocation id() {
+    public String id() {
         return id;
     }
 
@@ -70,26 +69,26 @@ public final class SimpleHudCounter implements HudCounter {
     }
 
     @Override
-    public void renderIcon(GuiGraphics graphics, Player player, int x, int y) {
+    public void renderIcon(HudCanvas canvas, Player player, int x, int y) {
         ItemStack stack = icon.apply(player);
         if (stack != null && !stack.isEmpty()) {
-            graphics.renderItem(stack, x, y);
+            canvas.item(stack, x, y);
         }
     }
 
     /**
-     * Mutable builder returned by {@link #builder(ResourceLocation)}. Every setter returns
+     * Mutable builder returned by {@link #builder(String)}. Every setter returns
      * the builder. Calling {@link #text} or {@link #value} more than once keeps the last
      * call.
      */
     public static final class Builder {
-        private final ResourceLocation id;
+        private final String id;
         private int order = 1000;
         private Predicate<Player> visible = player -> true;
         private Function<Player, ItemStack> icon = player -> ItemStack.EMPTY;
         private Function<Player, String> text = player -> "";
 
-        private Builder(ResourceLocation id) {
+        private Builder(String id) {
             this.id = Objects.requireNonNull(id, "id");
         }
 

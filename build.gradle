@@ -6,15 +6,51 @@ plugins {
 }
 
 // Build-target variables. They come from gradle.properties and can be overridden
-// per invocation, e.g. -Pminecraft_version=1.21.4 -Ploader_version=21.4.123.
+// per invocation, e.g. -Pminecraft_version=26.3.
 def modVersion = (findProperty('mod_version') ?: '0.0.0-dev').toString()
 def gameVersion = (findProperty('minecraft_version') ?: '1.21.1').toString()
 def modLoader = (findProperty('mod_loader') ?: 'neoforge').toString()
-def loaderVersion = (findProperty('loader_version') ?: '0.0.0').toString()
+
+// ---------------------------------------------------------------------------
+// Resolve the per-target block from gradle.properties.
+//
+// Every target defines props_<key>_loader_version, props_<key>_java_version and the
+// range/mappings properties, where <key> is the Minecraft version with dots and
+// dashes replaced by underscores (1.21.1 -> props_1_21_1_...). Adding a target means
+// adding a block in gradle.properties and the matching src/versions/<mc> overlay.
+// ---------------------------------------------------------------------------
+def targetKey = gameVersion.replaceAll('[-.]', '_')
+def targetProp = { String name ->
+    findProperty("props_${targetKey}_${name}")
+}
+if (targetProp('loader_version') == null) {
+    throw new GradleException(
+            "No props_${targetKey}_* block in gradle.properties for minecraft_version='${gameVersion}'. " +
+            "Add one or check the spelling of the version.")
+}
+
+def loaderVersion = targetProp('loader_version').toString()
+def javaVersion = (targetProp('java_version') ?: '21').toString()
+def loaderVersionRange = (targetProp('loader_version_range') ?: "[${loaderVersion},)").toString()
+// FML (javafml) version for the metadata's `loaderVersion` field. This is deliberately NOT
+// derived from the NeoForge version: the field is checked against the FancyModLoader version
+// the game ships, so feeding it the NeoForge version makes 26.3 refuse to load the mod with
+// "needs language provider javafml:26.3.0.100 or above".
+def fmlLoaderVersion = (targetProp('fml_loader_version') ?: '[3,]').toString()
+// Metadata field carrying the mod logo. Older targets take `logoFile`; 26.x split it into
+// `iconFile` and `bannerFile` and log a deprecation warning on the old name.
+def logoField = (targetProp('logo_field') ?: 'logoFile="icon.png"').toString()
+def minecraftVersionRange = (targetProp('minecraft_version_range') ?: "[${gameVersion}]").toString()
+def parchmentMinecraftVersion = (targetProp('parchment_minecraft_version') ?: gameVersion).toString()
+def parchmentMappingsVersion = targetProp('parchment_mappings_version')?.toString()
 
 // Artifact scheme: aux_hud-<game>-<loader>-<loaderVersion>-<modVersion>.jar
 version = "${gameVersion}-${modLoader}-${loaderVersion}-${modVersion}"
 group = mod_group_id
+
+// The host running the build is reported by `gradle printRunLayout`, so a wrong
+// target selection is visible before the first compile.
+logger.lifecycle("Aux HUD target: Minecraft ${gameVersion} / ${modLoader} ${loaderVersion} / Java ${javaVersion}")
 
 base {
     archivesName = 'aux_hud'
@@ -22,7 +58,7 @@ base {
 
 // The Java toolchain is version-driven so a newer Minecraft target can override
 // java_version in gradle.properties without editing this script.
-java.toolchain.languageVersion = JavaLanguageVersion.of((project.findProperty('java_version') ?: '21').toString().toInteger())
+java.toolchain.languageVersion = JavaLanguageVersion.of(javaVersion.toInteger())
 
 // ---------------------------------------------------------------------------
 // Versioned development-run layout:
@@ -38,18 +74,27 @@ def runGameDir = { String side ->
     runRootDir.dir("${side}/${modLoader}/${gameVersion}")
 }
 
-// Optional per-version source overlays, same layout as the versioned run root.
+// Per-version source overlay. The common code lives in src/main; a target that needs
+// different client wiring (rendering entry points, mixins, event registration) adds
+// those classes under src/versions/<minecraft_version>. Loading the overlay after the
+// main source set lets it replace a class that is only version-specific, and the
+// shared core is compiled against the abstractions in src/main.
 def versionSourceRoot = layout.projectDirectory.dir("src/versions/${gameVersion}")
 if (versionSourceRoot.asFile.isDirectory()) {
     sourceSets.main.java.srcDir(versionSourceRoot.dir('java'))
     sourceSets.main.resources.srcDir(versionSourceRoot.dir('resources'))
+    logger.lifecycle("Using version overlay: ${versionSourceRoot.asFile}")
+} else {
+    logger.lifecycle("No src/versions/${gameVersion} overlay; building the shared sources only")
 }
 
 tasks.register("printRunLayout") {
     group = 'help'
-    description = 'Prints the resolved versioned run and mods directories.'
+    description = 'Prints the resolved target, run and mods directories.'
 
     doLast {
+        logger.lifecycle("Target: Minecraft ${gameVersion} / ${modLoader} ${loaderVersion} / Java ${javaVersion}")
+        logger.lifecycle("Overlay: ${versionSourceRoot.asFile} (${versionSourceRoot.asFile.isDirectory() ? 'present' : 'absent'})")
         logger.lifecycle("Run root: " + runRootDir.asFile)
         // Client-side mod: no server run.
         def gameDir = runGameDir('client').asFile
@@ -61,9 +106,15 @@ tasks.register("printRunLayout") {
 neoForge {
     version = loaderVersion
 
-    parchment {
-        mappingsVersion = project.parchment_mappings_version
-        minecraftVersion = project.parchment_minecraft_version
+    // Parchment is optional: newer targets may not have published mappings yet, in
+    // which case the build falls back to the loader's own mappings.
+    if (parchmentMappingsVersion != null && !parchmentMappingsVersion.isBlank()) {
+        parchment {
+            mappingsVersion = parchmentMappingsVersion
+            minecraftVersion = parchmentMinecraftVersion
+        }
+    } else {
+        logger.lifecycle("Parchment not configured for Minecraft ${gameVersion}; using loader mappings")
     }
 
     runs {
@@ -91,16 +142,33 @@ neoForge {
 // generateModMetadata. FML also needs META-INF/neoforge.mods.toml next to the
 // compiled classes for development runs, so the expanded file is copied there too.
 // ---------------------------------------------------------------------------
+// Only declare the mixin config when the selected target actually ships one. A target
+// without a src/versions/<mc>/resources/auxhud.mixins.json must not reference the file, or
+// the loader refuses to start with a missing-config error.
+//
+// The file name is written out here with the real mod id instead of using a `${mod_id}`
+// placeholder: ProcessResources.expand substitutes in a single pass, so a placeholder that
+// arrives inside an already-built value would survive into the output literally and Mixin
+// would then fail with "The specified resource '${mod_id}.mixins.json' was invalid".
+def mixinConfigName = "${mod_id}.mixins.json"
+def mixinsFile = versionSourceRoot.dir('resources').file(mixinConfigName)
+def mixinsBlock = mixinsFile.asFile.isFile()
+        ? '[[mixins]]' + System.lineSeparator() + 'config="' + mixinConfigName + '"'
+        : '# No mixin config for this target: vanilla effect suppression is not wired here yet.'
+
 task generateModMetadata(type: ProcessResources) {
     def replaceProperties = [
             minecraft_version      : gameVersion,
-            minecraft_version_range: minecraft_version_range,
+            minecraft_version_range: minecraftVersionRange,
             loader_version         : loaderVersion,
-            loader_version_range   : loader_version_range,
+            loader_version_range   : loaderVersionRange,
+            fml_loader_version     : fmlLoaderVersion,
+            logo_field             : logoField,
             mod_id                 : mod_id,
             mod_name               : mod_name,
             mod_license            : mod_license,
-            mod_version            : modVersion
+            mod_version            : modVersion,
+            mixins_block           : mixinsBlock
     ]
     inputs.properties replaceProperties
     expand replaceProperties

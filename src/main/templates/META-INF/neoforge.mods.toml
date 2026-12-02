@@ -1,5 +1,6 @@
 modLoader="javafml"
-loaderVersion="${loader_version_range}"
+# loaderVersion is the FancyModLoader (javafml) version, NOT the NeoForge version.
+loaderVersion="${fml_loader_version}"
 license="${mod_license}"
 
 [[mods]]
@@ -7,7 +8,7 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="wlsnb"
-logoFile="icon.png"
+${logo_field}
 # Client-side information HUD, like Inventory HUD+. The server does not need it and it has no
 # effect there. IGNORE_ALL_VERSION keeps a server without the mod from showing a red X.
 displayTest="IGNORE_ALL_VERSION"
@@ -15,8 +16,7 @@ description='''
 Client-side auxiliary HUD with a public counter API: an optional 27-slot inventory overview, a vanilla-style effect readout with duration and amplifier text, and movable armor and hands/counters panels. Other mods register their own counter cells through the API.
 '''
 
-[[mixins]]
-config="${mod_id}.mixins.json"
+${mixins_block}
 
 [[dependencies.${mod_id}]]
 modId="neoforge"

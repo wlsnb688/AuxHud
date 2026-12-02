@@ -18,5 +18,6 @@
   "hud.auxhud.position_title": "HUD Positions",
   "hud.auxhud.position_hint": "Drag the inventory, armor or hands box",
   "key.auxhud.hud_config": "Aux HUD Settings",
-  "key.categories.auxhud": "Aux HUD"
+  "key.categories.auxhud": "Aux HUD",
+  "key.category.auxhud": "Aux HUD"
 }

@@ -1,5 +1,9 @@
 package com.wlsnb.auxhud.client.hud;
 
+import com.wlsnb.auxhud.client.render.GuiGraphicsCanvas;
+import com.wlsnb.auxhud.client.render.HudCanvas;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -38,31 +42,36 @@ public final class HudPositionScreen extends Screen {
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         super.render(guiGraphics, mouseX, mouseY, partialTick);
-
-        int[] inventory = inventoryBox();
-        int[] left = HudOverlay.leftInfoBox(config);
-        int[] right = HudOverlay.rightInfoBox(config);
-        drawBox(guiGraphics, "hud.auxhud.inventory", inventory[0], inventory[1], inventory[2], inventory[3]);
-        drawBox(guiGraphics, "hud.auxhud.armor_info", left[0], left[1], left[2], left[3]);
-        drawBox(guiGraphics, "hud.auxhud.hands_counters", right[0], right[1], right[2], right[3]);
-
-        guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 18, 0xFFFFFFFF);
-        guiGraphics.drawCenteredString(
-                this.font,
-                Component.translatable("hud.auxhud.position_hint"),
-                this.width / 2,
-                32,
-                0xFFA0A0A0
-        );
+        drawEditorContent(new GuiGraphicsCanvas(guiGraphics, this.font), this.font, this.title, this.width, this.height);
     }
 
-    private void drawBox(GuiGraphics guiGraphics, String key, int x, int y, int width, int height) {
-        guiGraphics.fill(x, y, x + width, y + height, 0x80303030);
-        guiGraphics.fill(x, y, x + width, y + 1, 0xFFFFFFFF);
-        guiGraphics.fill(x, y, x + 1, y + height, 0xFFFFFFFF);
-        guiGraphics.fill(x, y + height - 1, x + width, y + height, 0xFF808080);
-        guiGraphics.fill(x + width - 1, y, x + width, y + height, 0xFF808080);
-        guiGraphics.drawString(this.font, Component.translatable(key), x + 3, y + 3, 0xFFFFFFFF, false);
+    /**
+     * Draws the drag-editor chrome (the three panel boxes, the title and the hint).
+     *
+     * <p>Kept static and canvas-based so the version overlay can reuse it from its own
+     * {@code Screen.render} override, whose parameter type differs between targets.</p>
+     */
+    public static void drawEditorContent(HudCanvas canvas, Font font, Component title,
+                                         int width, int height) {
+        int[] inventory = HudOverlay.inventoryBox(HudConfig.get(), width, height);
+        int[] left = HudOverlay.leftInfoBox(HudConfig.get(), width, height);
+        int[] right = HudOverlay.rightInfoBox(HudConfig.get(), Minecraft.getInstance().player, width, height);
+        drawBox(canvas, font, "hud.auxhud.inventory", inventory[0], inventory[1], inventory[2], inventory[3]);
+        drawBox(canvas, font, "hud.auxhud.armor_info", left[0], left[1], left[2], left[3]);
+        drawBox(canvas, font, "hud.auxhud.hands_counters", right[0], right[1], right[2], right[3]);
+
+        canvas.text(title.getString(), width / 2 - font.width(title) / 2, 18, 0xFFFFFFFF);
+        Component hint = Component.translatable("hud.auxhud.position_hint");
+        canvas.text(hint.getString(), width / 2 - font.width(hint) / 2, 32, 0xFFA0A0A0);
+    }
+
+    private static void drawBox(HudCanvas canvas, Font font, String key, int x, int y, int width, int height) {
+        canvas.fill(x, y, x + width, y + height, 0x80303030);
+        canvas.fill(x, y, x + width, y + 1, 0xFFFFFFFF);
+        canvas.fill(x, y, x + 1, y + height, 0xFFFFFFFF);
+        canvas.fill(x, y + height - 1, x + width, y + height, 0xFF808080);
+        canvas.fill(x + width - 1, y, x + width, y + height, 0xFF808080);
+        canvas.text(Component.translatable(key).getString(), x + 3, y + 3, 0xFFFFFFFF);
     }
 
     @Override
@@ -73,8 +82,8 @@ public final class HudPositionScreen extends Screen {
         }
         if (button == 0) {
             int[] inventory = inventoryBox();
-            int[] left = HudOverlay.leftInfoBox(config);
-            int[] right = HudOverlay.rightInfoBox(config);
+            int[] left = HudOverlay.leftInfoBox(config, this.width, this.height);
+            int[] right = HudOverlay.rightInfoBox(config, Minecraft.getInstance().player, this.width, this.height);
             if (inside(mouseX, mouseY, inventory[0], inventory[1], inventory[2], inventory[3])) {
                 dragging = 0;
                 dragOffsetX = (int) mouseX - inventory[0];
@@ -98,8 +107,15 @@ public final class HudPositionScreen extends Screen {
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
         if (dragging >= 0) {
-            int x = clamp((int) mouseX - dragOffsetX, 0, Math.max(0, this.width - 20));
-            int y = clamp((int) mouseY - dragOffsetY, 0, Math.max(0, this.height - 20));
+            int[] box = dragging == 0
+                    ? HudOverlay.inventoryBox(config, this.width, this.height)
+                    : dragging == 1
+                    ? HudOverlay.leftInfoBox(config, this.width, this.height)
+                    : HudOverlay.rightInfoBox(config, Minecraft.getInstance().player,
+                    this.width, this.height);
+            // Clamp against the panel's own size so a drag to the edge does not snap back.
+            int x = clamp((int) mouseX - dragOffsetX, 0, Math.max(0, this.width - box[2]));
+            int y = clamp((int) mouseY - dragOffsetY, 0, Math.max(0, this.height - box[3]));
             if (dragging == 0) {
                 config.inventoryAnchored = false;
                 config.inventoryX = x;
@@ -135,21 +151,8 @@ public final class HudPositionScreen extends Screen {
     }
 
     private int[] inventoryBox() {
-        float scale = config.inventoryMini ? 0.75F : 1.0F;
-        int width = Math.round(((config.inventoryVertical ? 3 : 9) * SLOT - 2) * scale);
-        int height = Math.round(((config.inventoryVertical ? 9 : 3) * SLOT - 2) * scale);
-        int x = config.inventoryAnchored
-                ? Math.round((this.width - width) / 2.0F) + config.inventoryX
-                : config.inventoryX;
-        int y = config.inventoryAnchored
-                ? this.height - 24 - height + config.inventoryY
-                : config.inventoryY;
-        if (config.inventoryAnchored) {
-            y = Math.max(0, Math.min(y, this.height - 24 - height));
-        }
-        x = clamp(x, 0, Math.max(0, this.width - width));
-        y = clamp(y, 0, Math.max(0, this.height - height));
-        return new int[]{x, y, width, height};
+        // Delegated so the editor box is always the same rectangle the HUD draws into.
+        return HudOverlay.inventoryBox(config, this.width, this.height);
     }
 
     private static boolean inside(double mouseX, double mouseY, int x, int y, int width, int height) {

@@ -18,5 +18,6 @@
   "hud.auxhud.position_title": "HUD 位置",
   "hud.auxhud.position_hint": "拖动背包、防具或主手/计数器方框",
   "key.auxhud.hud_config": "辅助 HUD 设置",
-  "key.categories.auxhud": "辅助 HUD"
+  "key.categories.auxhud": "辅助 HUD",
+  "key.category.auxhud": "辅助 HUD"
 }

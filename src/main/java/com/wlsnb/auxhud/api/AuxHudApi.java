@@ -1,6 +1,6 @@
 package com.wlsnb.auxhud.api;
 
-import net.minecraft.resources.ResourceLocation;
+import com.wlsnb.auxhud.client.render.HudCanvas;
 
 import java.util.Comparator;
 import java.util.List;
@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <h2>Quick start</h2>
  * <pre>{@code
  * AuxHudApi.registerCounter(SimpleHudCounter
- *         .builder(ResourceLocation.fromNamespaceAndPath("examplemod", "xp_level"))
+ *         .builder("examplemod:xp_level")
  *         .order(200)
  *         .icon(player -> new ItemStack(Items.EXPERIENCE_BOTTLE))
  *         .value(player -> player.experienceLevel)
@@ -32,7 +32,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *     {@code FMLClientSetupEvent}) or later. Registration is thread-safe and takes effect on
  *     the next frame.</li>
  *     <li>Registering the same {@link HudCounter#id() id} twice replaces the previous
- *     counter. Use {@link #unregisterCounter(ResourceLocation)} to remove one.</li>
+ *     counter. Use {@link #unregisterCounter(String)} to remove one.</li>
  *     <li>Counters are stored per client and are not synchronized to the server. Only client
  *     code may call this API.</li>
  * </ul>
@@ -47,10 +47,17 @@ import java.util.concurrent.ConcurrentHashMap;
  * kept inside one major game version.</p>
  */
 public final class AuxHudApi {
-    /** Version of the public API contract. */
-    public static final int API_VERSION = 1;
+    /**
+     * Version of the public API contract.
+     *
+     * <p>2: counter ids and icon textures are strings rather than game identifier objects,
+     * and {@link HudCounter#renderIcon} takes a {@link HudCanvas} instead of the game's GUI
+     * graphics type. Both changes keep the API source-compatible across the Minecraft
+     * versions Aux HUD supports.</p>
+     */
+    public static final int API_VERSION = 2;
 
-    private static final Map<ResourceLocation, HudCounter> COUNTERS = new ConcurrentHashMap<>();
+    private static final Map<String, HudCounter> COUNTERS = new ConcurrentHashMap<>();
     private static volatile List<HudCounter> orderedCounters = List.of();
 
     private AuxHudApi() {
@@ -80,9 +87,9 @@ public final class AuxHudApi {
     /**
      * Removes a previously registered counter. Unknown ids are ignored.
      *
-     * @param id identifier of the counter to remove
+     * @param id identifier of the counter to remove, in {@code namespace:path} form
      */
-    public static void unregisterCounter(ResourceLocation id) {
+    public static void unregisterCounter(String id) {
         if (id == null) {
             return;
         }

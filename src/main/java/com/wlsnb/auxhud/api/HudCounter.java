@@ -1,7 +1,6 @@
 package com.wlsnb.auxhud.api;
 
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import com.wlsnb.auxhud.client.render.HudCanvas;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -28,10 +27,14 @@ import net.minecraft.world.entity.player.Player;
  */
 public interface HudCounter {
     /**
-     * Unique, namespaced identifier of this counter, usually
-     * {@code ResourceLocation.fromNamespaceAndPath(yourModId, "some_counter")}.
+     * Unique, namespaced identifier of this counter, in {@code namespace:path} form, for
+     * example {@code "examplemod:xp_level"}.
+     *
+     * <p>The identifier is a string rather than the game's identifier type because that type
+     * was renamed between supported Minecraft versions ({@code ResourceLocation} became
+     * {@code Identifier}); a string keeps the API source-compatible on both.</p>
      */
-    ResourceLocation id();
+    String id();
 
     /**
      * Draw order of this counter. Lower values are drawn first (closer to the hands).
@@ -57,10 +60,12 @@ public interface HudCounter {
     /**
      * Draws the 16x16 icon at {@code (x, y)}.
      *
-     * <p>Use {@link GuiGraphics#renderItem(net.minecraft.world.item.ItemStack, int, int)}
-     * for an item icon, or
-     * {@link GuiGraphics#blit(ResourceLocation, int, int, float, float, int, int, int, int)}
-     * for a texture. Do not translate or scale the pose; Aux HUD owns the layout.</p>
+     * <p>Use {@link HudCanvas#item(net.minecraft.world.item.ItemStack, int, int)} for an
+     * item icon, or {@link HudCanvas#icon(ResourceLocation, int, int)} for a texture. Do
+     * not translate or scale the canvas; Aux HUD owns the layout.</p>
+     *
+     * <p>The canvas is an abstraction rather than a raw {@code GuiGraphics} so a counter
+     * keeps compiling across supported Minecraft versions, whose GUI APIs differ.</p>
      */
-    void renderIcon(GuiGraphics graphics, Player player, int x, int y);
+    void renderIcon(HudCanvas canvas, Player player, int x, int y);
 }
