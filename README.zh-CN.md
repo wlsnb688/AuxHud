@@ -1,15 +1,28 @@
 # Aux HUD / 辅助 HUD
 
-Aux HUD 是一个 **Minecraft 1.21.1 / NeoForge** 客户端模组，提供辅助游戏 HUD。
+Aux HUD 是一个 NeoForge 客户端模组，提供辅助游戏 HUD。
 
 ## 功能
 
 - **背包总览**：在快捷栏上方显示 27 格主背包，默认关闭，支持普通/迷你尺寸和横向/纵向。
 - **效果读数**：取代原版右上角效果图标，并显示剩余时间和等级；效果固定在原版位置。
 - **防具面板**：位于屏幕底角的可移动面板，显示四个装备槽、耐久百分比和空槽图标。
-- **主手/计数器面板**：位于屏幕底角的可移动面板，显示主手、副手槽以及通过公开 API 注册的计数器。
+- **主手/计数器面板**：位于屏幕底角的可移动面板，显示主手、副手槽以及通过 API 注册的计数器。
 - **公开计数器 API**：其他模组用几行代码就能把自己的图标 + 文本计数注册到面板，见 [API.zh-CN.md](API.zh-CN.md)。
 - 加载遮罩或世界加载界面出现时，HUD 会隐藏。
+
+## 支持的版本
+
+| Minecraft | NeoForge | Java | 产物 |
+| --- | --- | --- | --- |
+| 1.21.1 | 21.1.267 或更新的 21.1.x | 21 | `aux_hud-1.21.1-neoforge-21.1.267-<版本>.jar` |
+| 26.3 | 26.3.0.100 或更新的 26.3.x | 25 | `aux_hud-26.3-neoforge-26.3.0.100-<版本>.jar` |
+
+每个目标都由同一份共享源码加各自的版本覆盖层构建而成，因此 HUD 在各版本上表现一致，同时调用的是该版本自己的渲染与物品接口。请选择与游戏版本匹配的 jar，两者不能互换。
+
+Aux HUD 和 Inventory HUD+ 一样，是运行在客户端的辅助信息模组。专用服务端不需要安装它，装了也没有作用。模组元数据声明了 `displayTest="IGNORE_ALL_VERSION"`，且依赖都限定在客户端侧，因此服务端没装它时，多人服务器列表里不会出现红叉。
+
+Aux HUD 与 **Inventory HUD+** 互斥，因为两者的 HUD 区域冲突，请移除其中一方后再启动。
 
 ## 与 Inventory HUD+ 的关系
 
@@ -25,25 +38,13 @@ Inventory HUD+ **版权归 DmitryLovin 所有（Copyright © DmitryLovin），�
 | --- | --- | --- |
 | 背包 HUD | 有，网格可配置 | 有，默认关闭 |
 | 效果读数 | 时长文本**或**时长条，可配置 | 时长文本，剩余 10 秒内变为警示色，固定在原版位置 |
-| 防具面板 | 耐久 + 空槽数 + 箭矢数量 | 仅耐久百分比，不含弹药与空槽统计 |
+| 防具面板 | 耐久 + 空槽数 + 箭矢数量 | 耐用以耐久条本色显示百分比，不含弹药与空槽统计 |
 | 手部槽位 | 无独立面板 | 独立面板显示主手与副手槽位 |
 | 扩展能力 | 无 | 公开计数器 API，其他模组可注册 |
 | 配置方式 | 选项繁多的配置界面 | 精简设置界面，位置靠拖拽调整 |
 | 列布局 | 各 HUD 独立开关 | 防具与手部面板共用一个样式开关 |
 
 Aux HUD 有意做得更窄：选项更少，改为提供 API 而不是自己覆盖每一种情况。若你需要完整功能集，请使用 Inventory HUD+。
-
-## 环境要求
-
-| 项目 | 版本 |
-| --- | --- |
-| Minecraft | 1.21.1 |
-| NeoForge | 21.1.267 或更新的 21.1.x |
-| Java | 21 |
-
-Aux HUD 和 Inventory HUD+ 一样，是运行在客户端的辅助信息模组。专用服务端不需要安装它，装了也没有作用。模组元数据声明了 `displayTest="IGNORE_ALL_VERSION"`，且依赖都限定在客户端侧，因此服务端没装它时，多人服务器列表里不会出现红叉。
-
-Aux HUD 与 **Inventory HUD+** 互斥，因为两者的 HUD 区域冲突，请移除其中一方后再启动。
 
 ## 操作
 
@@ -57,42 +58,43 @@ Aux HUD 与 **Inventory HUD+** 互斥，因为两者的 HUD 区域冲突，请�
 
 设置保存在 `config/auxhud-hud.json`，删除该文件即可重置。
 
-## 供模组开发者使用的 API
+## 耐久显示
 
-Aux HUD 提供一套客户端 API，其他模组可以把自定义数值显示到主手/计数器面板。一个计数器由一个 16×16 图标和一段文本组成：
+装备格在图标右侧显示耐久百分比，数字使用当前游戏版本对该物品耐久条所用的确切颜色。因此颜色跟随物品本身，而不是一套固定配色：快损坏的工具是红色，崭新的工具是绿色，其他模组自定义了耐久条颜色的物品也会一并遵循。
 
-```java
-AuxHudApi.registerCounter(SimpleHudCounter
-        .builder(ResourceLocation.fromNamespaceAndPath("examplemod", "xp_level"))
-        .order(200)
-        .icon(player -> new ItemStack(Items.EXPERIENCE_BOTTLE))
-        .value(player -> player.experienceLevel)
-        .build());
-```
-
-- 单元格按 `order()` 排序。
-- `visibleWhen(player -> ...)` 可以隐藏单元格，面板会随之收缩。
-- 请在客户端初始化阶段注册。计数器抛异常时只会跳过该单元格，不会影响整个 HUD。
-
-完整指南、可选依赖写法和自定义图标示例见 [API.zh-CN.md](API.zh-CN.md)。
+格子内不绘制耐久条。百分比已经表达了同样的信息，而在这种尺寸下图标后面的条只会增加视觉干扰。堆叠数量则相反：显示在图标右下角，与原版一致，因为玩家本来就在那里找数量。
 
 ## 常见问题
 
 - **加载界面看不到 HUD：** 这是正常的，进入世界后会恢复。
 - **HUD 位置不对：** 按 `O` 重置位置，或删除 `config/auxhud-hud.json`。
 - **更新后提示缺少类或 Mixin：** 执行 `gradle clean build` 并完全重启游戏。
+- **jar 与游戏版本不匹配：** 参见[支持的版本](#支持的版本)表格；1.21.1 的构建无法在 26.3 上加载，反之亦然。
 
 ## 从源码编译
 
-- JDK 21
+- 1.21.1 目标需要 JDK 21，26.3 目标需要 JDK 25
 - Gradle 9.9.1 在 `PATH` 中；仓库不包含 wrapper
 - 首次构建需要联网
 
+构建目标由 `gradle.properties` 中的 `minecraft_version` 决定，每个目标在其中有自己的 `props_<版本>_*` 配置块：
+
 ```
-gradle build
+gradle build                                   # 使用 gradle.properties 中当前的版本（1.21.1）
+gradle build -Pminecraft_version=26.3          # 26.3 目标
+gradle printRunLayout                          # 显示解析后的目标、覆盖层与运行目录
 ```
 
-产物位于 `build/libs/aux_hud-1.21.1-neoforge-21.1.267-0.1.0-Alpha.jar`。怀疑旧输出时使用 `gradle clean build`。开发时使用 `gradle runClient`，运行目录位于 `run/` 下。不提供 `runServer`：本模组没有服务端组件，专用服务端运行不会从它加载任何内容。
+产物位于 `build/libs/`，文件名见[支持的版本](#支持的版本)。切换目标时请使用 `gradle clean build`，因为输出目录与资源缓存是共用的。
+
+源码分为两层：
+
+- `src/main` 存放所有不接触版本专属 API 的代码：配置、HUD 布局与绘制逻辑（经 `HudCanvas` 与 `HudEnvironment` 抽象）、以及公开 API。
+- `src/versions/<minecraft_version>` 存放某个目标的客户端覆盖层：事件接线、设置与拖拽界面、mixin，以及调用该版本自身渲染与物品接口的 `HudCanvas`、`HudEnvironment` 实现。
+
+新增一个目标意味着新增一个 `props_<版本>_*` 配置块和一个 `src/versions/<版本>` 覆盖层，除此之外无需改动其他位置。
+
+开发时使用 `gradle runClient`，运行目录位于 `run/` 下。不提供 `runServer`：本模组没有服务端组件，专用服务端运行不会从它加载任何内容。
 
 ## 许可证
 
